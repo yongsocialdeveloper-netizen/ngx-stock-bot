@@ -1,0 +1,38 @@
+{
+  "FIRSTHOLDCO": {
+    "limit_price": 103.6,
+    "units": 48,
+    "is_fractional": false,
+    "tif": "Good Till 3 Days",
+    "created_at": "2026-11-21",
+    "expires_on": "2026-11-24",
+    "tranche": 1
+  },
+  "MTNN": {
+    "limit_price": 824.4,
+    "units": 6,
+    "is_fractional": false,
+    "tif": "Good Till 3 Days",
+    "created_at": "2026-11-21",
+    "expires_on": "2026-11-24",
+    "tranche": 1
+  },
+  "NGXGROUP": {
+    "limit_price": 166.5,
+    "units": 30,
+    "is_fractional": false,
+    "tif": "Good Till 3 Days",
+    "created_at": "2026-11-21",
+    "expires_on": "2026-11-24",
+    "tranche": 1
+  },
+  "SEPLAT": {
+    "limit_price": 15998.3,
+    "units": 0.3125,
+    "is_fractional": true,
+    "tif": "Good Till 1 Week",
+    "created_at": "2026-11-21",
+    "expires_on": "2026-11-28",
+    "tranche": 1
+  }
+}

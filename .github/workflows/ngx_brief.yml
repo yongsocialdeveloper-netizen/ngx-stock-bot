@@ -34,10 +34,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python ngx_bot.py
 
-      - name: Save updated price history & active orders
+      - name: Save updated price history, orders & portfolio
         run: |
           git config user.name "NGXBrief Bot"
           git config user.email "bot@://github.com"
-          git add price_history.json active_orders.json
-          git diff --staged --quiet || git commit -m "Update NGX DCA state and price history"
+          git add price_history.json active_orders.json portfolio.json
+          git diff --staged --quiet || git commit -m "Update NGX DCA state, portfolio and price history"
           git push

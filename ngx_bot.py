@@ -393,3 +393,120 @@ def generate_morning_verdict(asi: float, asi_chg: float, ai_notes: list) -> str:
         "You are a disciplined Nigerian Exchange (NGX) DCA portfolio strategist. "
         "Review the 4 watchlist positions (including the user's actual holdings, avg cost, and P&L) and write a crisp 3-4 line Morning Trade Verdict: "
         "1) Name the #1 priority ticker to focus on today and why (e.g., averaging down a drawdown or adding to strength), "
+                "2) Summarize which open orders should simply be held without adding new ones."
+    )
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "system", "content": sys_msg},
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.3,
+        max_tokens=190
+    )
+    return html.escape(get_ai_text(response))
+
+def analyze_ticker(ticker: str, quote: dict, history: dict, active_orders: dict, portfolio: dict, all_headlines: list) -> tuple:
+    price = float(quote.get("price", quote.get("last_price", quote.get("close", 0))))
+    prev_close = float(quote.get("previous_close", price))
+    change_pct = float(quote.get("change_percent", quote.get("change_pct", 0)))
+    volume = float(quote.get("volume", 0))
+
+    budget = float(portfolio.get("budgets", {}).get(ticker, DEFAULT_BUDGET_NGN))
+    sma_20, rsi_14 = update_and_get_technicals(ticker, price, history)
+    ngx_floor = round_ngx_tick(prev_close * 0.90)
+    ngx_ceiling = round_ngx_tick(prev_close * 1.10)
+
+    holding_line, holding_summary = format_holding_line(ticker, price, portfolio)
+    news_summary, sentiment = summarize_news(ticker, all_headlines)
+    dca_block, ai_note = evaluate_dca_state(ticker, price, prev_close, sma_20, volume, sentiment, active_orders, budget)
+
+    lines = [
+        f"📊 <b>{ticker}</b> — ₦{price:,.2f} ({change_pct:+.2f}%)",
+        holding_line,
+        f"• <b>Stats:</b> Prev Close: <code>₦{prev_close:,.2f}</code> | Vol: <code>{volume:,.0f}</code>",
+        f"• <b>Technicals:</b> RSI: <code>{rsi_14}</code> | SMA: <code>₦{sma_20:,.2f}</code>",
+        f"• <b>NGX Band:</b> ₦{ngx_floor:,.2f} – ₦{ngx_ceiling:,.2f}",
+        dca_block,
+        f"📰 <b>News:</b>\n{news_summary}\n"
+    ]
+    return "\n".join(lines), f"{ai_note} Holdings: {holding_summary}."
+
+def send_telegram_report():
+    history = load_json(HISTORY_FILE, {})
+    active_orders = load_json(ORDERS_FILE, {})
+    portfolio = load_json(PORTFOLIO_FILE, {"holdings": {}, "budgets": {}, "trades_log": [], "last_update_id": 0})
+
+    print("Checking Telegram inbox for user messages...")
+    process_telegram_inbox(portfolio, active_orders)
+
+    print("Fetching NGX market data...")
+    headers = {"Authorization": f"Bearer {NGX_API_KEY}"}
+    mkt_res = requests.get(f"{NGX_BASE_URL}/market/snapshot", headers=headers).json()
+    mkt = mkt_res.get("data", {})
+
+    comp_res = requests.get(f"{NGX_BASE_URL}/companies", headers=headers).json()
+    all_stocks = comp_res.get("data", [])
+    if isinstance(all_stocks, dict):
+        all_stocks = all_stocks.get("data", [])
+    quotes_map = {item.get("symbol", item.get("ticker")): item for item in all_stocks if isinstance(item, dict)}
+
+    print("Fetching Nigerian financial RSS feeds...")
+    all_headlines = fetch_nigerian_rss_headlines()
+
+    asi = float(mkt.get("asi", 0))
+    asi_chg = float(mkt.get("asi_change_percent", mkt.get("asi_change_pct", 0)))
+    vol = float(mkt.get("volume", 0))
+
+    total_invested = 0.0
+    total_value = 0.0
+    for t in WATCHLIST:
+        pos = portfolio.get("holdings", {}).get(t, {})
+        u = float(pos.get("units", 0))
+        c = float(pos.get("total_cost", 0))
+        p = float(quotes_map.get(t, {}).get("price", 0))
+        total_invested += c
+        total_value += (u * p)
+
+    port_header = ""
+    if total_invested > 0:
+        tot_pnl = total_value - total_invested
+        tot_pct = (tot_pnl / total_invested) * 100
+        p_icon = "🟢" if tot_pnl >= 0 else "🔴"
+        port_header = f"💼 <b>Portfolio:</b> ₦{total_value:,.2f} / ₦{total_invested:,.2f} ({p_icon} <b>{tot_pct:+.2f}%</b> | ₦{tot_pnl:+,.2f})\n"
+
+    report = [
+        "🇳🇬 <b>NGX DCA DESK — DAILY BRIEF &amp; PORTFOLIO TRACKER</b>",
+        f"📈 <b>ASI:</b> {asi:,.2f} ({asi_chg:+.2f}%) | <b>Vol:</b> {vol:,.0f}",
+        port_header + "━━━━━━━━━━━━━━━━━━━━"
+    ]
+
+    ai_notes = []
+    for ticker in WATCHLIST:
+        try:
+            block, note = analyze_ticker(ticker, quotes_map[ticker], history, active_orders, portfolio, all_headlines)
+            report.append(block)
+            report.append("━━━━━━━━━━━━━━━━━━━━")
+            ai_notes.append(note)
+        except Exception as e:
+            report.append(f"⚠️ <b>{ticker}:</b> Error ({html.escape(str(e))})\n")
+
+    print("Generating AI Morning Trade Verdict...")
+    verdict = generate_morning_verdict(asi, asi_chg, ai_notes)
+    report.append(f"🧠 <b>AI MORNING TRADE VERDICT</b>\n{verdict}\n")
+    report.append("━━━━━━━━━━━━━━━━━━━━")
+    report.append("💬 <i>Reply anytime (e.g. \"Bought 10 MTNN at 796.50\") — processed on next run.</i>")
+
+    save_json(HISTORY_FILE, history)
+    save_json(ORDERS_FILE, active_orders)
+    save_json(PORTFOLIO_FILE, portfolio)
+
+    res = send_tg_message("\n".join(report))
+    print("Telegram response:", res.get("ok"), res.get("description", ""))
+
+if __name__ == "__main__":
+    try:
+        send_telegram_report()
+    except Exception:
+        traceback.print_exc()
+

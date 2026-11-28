@@ -1,6 +1,21 @@
 {
-  "holdings": {},
+  "holdings": {
+    "NGXGROUP": {
+      "units": 60.0,
+      "total_cost": 10143.0,
+      "avg_cost": 169.05
+    }
+  },
   "budgets": {},
-  "trades_log": [],
-  "last_update_id": 154433634
+  "trades_log": [
+    {
+      "date": "2026-11-28",
+      "type": "BUY",
+      "ticker": "NGXGROUP",
+      "units": 60.0,
+      "price": 169.05,
+      "total": 10143.0
+    }
+  ],
+  "last_update_id": 154433635
 }

@@ -17,15 +17,6 @@
     "expires_on": "2026-11-29",
     "tranche": 2
   },
-  "NGXGROUP": {
-    "limit_price": 170.2,
-    "units": 29,
-    "is_fractional": false,
-    "tif": "Good Till 3 Days",
-    "created_at": "2026-11-28",
-    "expires_on": "2026-12-01",
-    "tranche": 1
-  },
   "SEPLAT": {
     "limit_price": 15998.3,
     "units": 0.3125,
@@ -33,6 +24,16 @@
     "tif": "Good Till 1 Week",
     "created_at": "2026-11-21",
     "expires_on": "2026-11-28",
+    "tranche": 1
+  },
+  "NGXGROUP": {
+    "limit_price": 170.2,
+    "units": 29,
+    "is_fractional": false,
+    "budget": 5000.0,
+    "tif": "Good Till 3 Days",
+    "created_at": "2026-11-28",
+    "expires_on": "2026-12-01",
     "tranche": 1
   }
 }

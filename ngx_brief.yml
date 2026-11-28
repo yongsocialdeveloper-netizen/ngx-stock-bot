@@ -1,0 +1,43 @@
+name: Daily NGX DCA Brief
+
+on:
+  schedule:
+    # 8:45 AM UTC = 9:45 AM WAT (Mon-Fri, 15 mins before NGX 10:00 AM open)
+    - cron: '45 8 * * 1-5'
+    # 1:45 PM UTC = 2:45 PM WAT (Mon-Fri, 15 mins after NGX 2:30 PM close)
+    - cron: '45 13 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-ngx-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run NGX DCA Bot
+        env:
+          NGX_API_KEY: ${{ secrets.NGX_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python ngx_bot.py
+
+      - name: Save updated price history & active orders
+        run: |
+          git config user.name "NGXBrief Bot"
+          git config user.email "bot@://github.com"
+          git add price_history.json active_orders.json
+          git diff --staged --quiet || git commit -m "Update NGX DCA state and price history"
+          git push

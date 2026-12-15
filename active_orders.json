@@ -20,13 +20,13 @@
     "tranche": 2
   },
   "NGXGROUP": {
-    "limit_price": 154.9,
-    "units": 32,
+    "limit_price": 164.5,
+    "units": 30,
     "is_fractional": false,
     "budget": 5000.0,
-    "tif": "Good Till 1 Week",
-    "created_at": "2026-12-12",
-    "expires_on": "2026-12-21",
+    "tif": "Good Till 3 Days",
+    "created_at": "2026-12-15",
+    "expires_on": "2026-12-18",
     "tranche": 4
   },
   "MTNN": {
